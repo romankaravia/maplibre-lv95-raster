@@ -35,9 +35,10 @@ const FRAGMENT_SHADER = `#version 300 es
 precision mediump float;
 in vec2 v_uv;
 uniform sampler2D u_texture;
+uniform vec4 u_outline_color;
 out vec4 fragColor;
 void main() {
-    fragColor = texture(u_texture, v_uv);
+    fragColor = u_outline_color.a > 0.0 ? u_outline_color : texture(u_texture, v_uv);
 }`;
 
 /** [E, N] of the top-left corner of a tile and its side in meters. */
@@ -64,7 +65,8 @@ function matrixSize(z) {
  * precision, so that tiles stay in place at street level, where world coordinates exceed single precision.
  *
  * The layer loads the tiles of the view whether it is shown or not, so that showing it needs no loading. Shown, it
- * clears what the layers below it drew, so it is meant to be the top layer of the style.
+ * clears what the layers below it drew, so it is meant to be the top layer of the style. It can outline its tiles, as
+ * MapLibre's `showTileBoundaries` does for the tiles of its sources.
  */
 export class SwisstopoWmtsLayer {
     constructor(id) {
@@ -72,14 +74,19 @@ export class SwisstopoWmtsLayer {
         this.type = 'custom';
         this.renderingMode = '2d';
         this.shown = true;
+        this.showBoundaries = false;
         this.meshes = new Map();
         this.textures = new Map();
         this.pending = new Map();
-        this.stats = {level: 0, resolution: RESOLUTIONS[0], tiles: 0};
     }
 
     setShown(shown) {
         this.shown = shown;
+        this.map?.triggerRepaint();
+    }
+
+    setShowBoundaries(showBoundaries) {
+        this.showBoundaries = showBoundaries;
         this.map?.triggerRepaint();
     }
 
@@ -100,7 +107,7 @@ export class SwisstopoWmtsLayer {
         gl.linkProgram(this.program);
         if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program));
         this.locations = Object.fromEntries(['a_pos', 'a_uv'].map(name => [name, gl.getAttribLocation(this.program, name)]));
-        for (const name of ['u_matrix', 'u_tile_origin', 'u_uv_transform', 'u_texture']) {
+        for (const name of ['u_matrix', 'u_tile_origin', 'u_uv_transform', 'u_texture', 'u_outline_color']) {
             this.locations[name] = gl.getUniformLocation(this.program, name);
         }
     }
@@ -149,8 +156,11 @@ export class SwisstopoWmtsLayer {
                 triangles.push(a, a + 1, a + grid + 1, a + 1, a + grid + 2, a + grid + 1);
             }
         }
+        const outline = [];
+        for (let k = 0; k < grid; k++) outline.push(k, k + 1, grid * (grid + 1) + k, grid * (grid + 1) + k + 1);
+        for (let j = 0; j < grid; j++) outline.push(j * (grid + 1), (j + 1) * (grid + 1), j * (grid + 1) + grid, (j + 1) * (grid + 1) + grid);
 
-        mesh = {origin, vao: gl.createVertexArray(), buffers: [], triangleCount: triangles.length};
+        mesh = {origin, vao: gl.createVertexArray(), buffers: [], triangleCount: triangles.length, outlineCount: outline.length};
         gl.bindVertexArray(mesh.vao);
         for (const [location, data] of [[this.locations.a_pos, positions], [this.locations.a_uv, uvs]]) {
             const buffer = gl.createBuffer();
@@ -162,7 +172,7 @@ export class SwisstopoWmtsLayer {
         }
         const indices = gl.createBuffer();
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([...triangles, ...outline]), gl.STATIC_DRAW);
         mesh.buffers.push(indices);
         gl.bindVertexArray(null);
         this.meshes.set(key, mesh);
@@ -308,10 +318,21 @@ export class SwisstopoWmtsLayer {
         return best;
     }
 
+    /** Outlines the tiles of the view in red, like MapLibre's tile boundaries. */
+    _drawBoundaries(projection, tiles, scene) {
+        const gl = this.gl;
+        gl.uniform4f(this.locations.u_outline_color, 1, 0, 0, 1);
+        for (const tile of tiles) {
+            const mesh = this._getMesh(projection, tile);
+            gl.bindVertexArray(mesh.vao);
+            gl.uniform2f(this.locations.u_tile_origin, mesh.origin[0] - scene[0], mesh.origin[1] - scene[1]);
+            gl.drawElements(gl.LINES, mesh.outlineCount, gl.UNSIGNED_SHORT, mesh.triangleCount * 2);
+        }
+    }
+
     render(gl, args) {
         const level = this._pickLevel();
         const tiles = this._tilesInView(level);
-        this.stats = {level: tiles[0]?.z ?? level, resolution: RESOLUTIONS[tiles[0]?.z ?? level], tiles: tiles.length};
         for (const tile of tiles) this._loadTexture(tile);
         if (!this.shown) return;
 
@@ -343,6 +364,7 @@ export class SwisstopoWmtsLayer {
             .map(tile => ({tile, found: this._findTexture(tile)}))
             .filter(({found}) => found)
             .sort((a, b) => a.found.texture.tile.z - b.found.texture.tile.z);
+        gl.uniform4f(this.locations.u_outline_color, 0, 0, 0, 0);
         for (const {tile, found} of drawn) {
             const mesh = this._getMesh(projection, tile);
             found.texture.lastUsed = performance.now();
@@ -352,6 +374,7 @@ export class SwisstopoWmtsLayer {
             gl.uniform4f(this.locations.u_uv_transform, ...found.uv);
             gl.drawElements(gl.TRIANGLES, mesh.triangleCount, gl.UNSIGNED_SHORT, 0);
         }
+        if (this.showBoundaries) this._drawBoundaries(projection, tiles, scene);
         gl.bindVertexArray(null);
     }
 }

@@ -1,13 +1,32 @@
-> [!CAUTION]
+> [!IMPORTANT]
+>
 > ## Fork of MapLibre GL JS: Swiss LV95 projection — proof of concept, not ready for production use
 >
-> This fork (branch `lv95-projection`) adds the Swiss `lv95` projection (EPSG:2056) and an example that displays
+> This fork (branch `lv95-projection`) adds the Swiss `lv95` projection (EPSG:2056) and examples that display
 > swisstopo raster tiles in their native LV95 tile grid. It is not part of
 > [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js).
->
-> **Live examples:**
-> - [Display a map in the Swiss LV95 projection](https://maplibre-lv95-raster.netlify.app/test/examples/display-a-map-in-the-swiss-lv95-projection.html)
-> - [Display raster tiles in the LV95 grid](https://maplibre-lv95-raster.netlify.app/test/examples/display-raster-tiles-in-the-lv95-grid.html)
+
+## Use case
+
+The reason for adding the LV95 projection is that we would like to be able to switch between [swisstopo National Maps (raster)](https://www.swisstopo.admin.ch/en/national-maps) and [swisstopo Base Map (vector)](https://www.swisstopo.admin.ch/en/web-maps-base-map) seamlessly, without introducing any distortion in the raster map.
+
+While the difference between Web Mercator and the LV95 projection is very small and barely visible for vector tiles, the difference becomes a problem for raster maps, where lines and labels become visibly slanted. This is illustrated by the examples below.
+
+### Examples
+
+Click a screenshot to open it as a live example.
+
+[Display LV95 raster tiles undistorted in the LV95 projection](https://maplibre-lv95-raster.netlify.app/test/examples/display-lv95-raster-tiles-undistorted-in-the-lv95-projection.html)
+
+| Raster (LV95 tiles)                                                                                                                                                                                                                             | Vector (Web Mercator tiles)                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Raster tiles undistorted in the LV95 projection](screenshots/undistorted_raster.png)](https://maplibre-lv95-raster.netlify.app/test/examples/display-lv95-raster-tiles-undistorted-in-the-lv95-projection.html?basemap=raster#13/46.6/10.42) | [![Vector tiles undistorted in the LV95 projection](screenshots/undistorted_vector.png)](https://maplibre-lv95-raster.netlify.app/test/examples/display-lv95-raster-tiles-undistorted-in-the-lv95-projection.html#13/46.6/10.42) |
+
+[Display LV95 raster tiles with standard MapLibre](https://maplibre-lv95-raster.netlify.app/test/examples/display-lv95-raster-tiles-with-standard-maplibre.html)
+
+| Raster (LV95 tiles)                                                                                                                                                                                                      | Vector (Web Mercator tiles)                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Raster tiles distorted in Web Mercator](screenshots/distorted_raster.png)](https://maplibre-lv95-raster.netlify.app/test/examples/display-lv95-raster-tiles-with-standard-maplibre.html?basemap=raster#13/46.6/10.42) | [![Vector tiles distorted in Web Mercator](screenshots/distorted_vector.png)](https://maplibre-lv95-raster.netlify.app/test/examples/display-lv95-raster-tiles-with-standard-maplibre.html#13/46.6/10.42) |
 
 ---
 
@@ -32,22 +51,25 @@ It originated as an open-source fork of [mapbox-gl-js](https://github.com/mapbox
 Include the CSS file in the `<head>` of your HTML file.
 
 ```html
-<link href='https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.css' rel='stylesheet' />
+<link
+    href="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.css"
+    rel="stylesheet"
+/>
 ```
 
 Include the following code in the `<body>` of your HTML file.
 
 ```html
-<div id='map' style='width: 400px; height: 300px;'></div>
-<script type='module'>
-import * as maplibregl from 'https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.mjs';
+<div id="map" style="width: 400px; height: 300px;"></div>
+<script type="module">
+    import * as maplibregl from "https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.mjs";
 
-const map = new maplibregl.Map({
-  container: 'map',
-  style: 'https://demotiles.maplibre.org/style.json', // stylesheet location
-  center: [-74.5, 40], // starting position [lng, lat]
-  zoom: 9 // starting zoom
-});
+    const map = new maplibregl.Map({
+        container: "map",
+        style: "https://demotiles.maplibre.org/style.json", // stylesheet location
+        center: [-74.5, 40], // starting position [lng, lat]
+        zoom: 9, // starting zoom
+    });
 </script>
 ```
 
@@ -97,7 +119,6 @@ Read more about the MapLibre Sponsorship Program at [https://maplibre.org/sponso
 Gold:
 
 <a href="https://aws.amazon.com/location"><img src="https://maplibre.org/img/aws-logo.svg" alt="Logo AWS" width="25%"/></a>
-
 
 Silver:
 

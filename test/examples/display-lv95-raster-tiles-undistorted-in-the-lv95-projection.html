@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Display LV95 raster tiles undistorted in the LV95 projection</title>
+    <meta property="og:description" content="Show swisstopo raster tiles from their LV95 tile grid without distortion in the LV95 projection of a MapLibre GL JS fork, and switch instantly between them and Web Mercator vector tiles." />
+    <meta property="og:category" content="Projections" />
+    <meta property="og:created" content="2026-11-10" />
+    <meta charset='utf-8'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
+    <style>
+        body { display: flex; flex-direction: column; height: 100dvh; margin: 0; }
+        #banner {
+            padding: 8px 16px;
+            background: #e3000f;
+            color: #fff;
+            font: 500 16px/24px 'Helvetica Neue', Arial, Helvetica, sans-serif;
+            text-align: center;
+        }
+        #map { flex: 1; }
+        #panel [hidden] { display: none; }
+        #panel button svg { display: block; margin: auto; }
+        #panel-body { padding: 8px; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; }
+        #panel-close { width: 16px; height: 16px; }
+        #panel fieldset { border: 0; margin: 0; padding: 0; }
+        #panel legend { padding: 8px 0 0; font-weight: bold; }
+        #source { margin: 8px 0 0; }
+        #lv95-warning {
+            max-width: 256px;
+            margin: 4px 0 0;
+            padding: 4px 8px;
+            background: #fff4ce;
+            border-radius: 4px;
+            line-height: 16px;
+        }
+    </style>
+</head>
+<body>
+<div id="banner">
+    ⚠ Proof of concept — not ready for production use
+</div>
+<div id="map">
+<div id="panel" class="maplibregl-ctrl maplibregl-ctrl-group">
+    <button id="panel-open" type="button" hidden aria-expanded="true" aria-controls="panel-body" aria-label="Show map options" title="Show map options">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <div id="panel-body">
+        <div class="panel-header">
+            <b id="basemap-title">Base map</b>
+            <button id="panel-close" type="button" aria-expanded="true" aria-controls="panel-body" aria-label="Hide map options" title="Hide map options">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <fieldset aria-labelledby="basemap-title">
+            <label><input type="radio" name="basemap" value="vector" checked> Vector (Web Mercator tiles)</label><br>
+            <label><input type="radio" name="basemap" value="raster"> Raster (LV95 tiles)</label>
+        </fieldset>
+        <fieldset>
+            <legend>Display projection</legend>
+            <label><input type="radio" name="projection" value="lv95" checked> LV95</label>
+            <label><input type="radio" name="projection" value="mercator"> Web Mercator</label>
+            <p id="lv95-warning" role="status">
+                ⚠ The LV95 projection only works with this fork of MapLibre GL JS. Standard MapLibre has no LV95
+                projection: see the <a id="standard-link" href="display-lv95-raster-tiles-with-standard-maplibre.html">Web
+                Mercator version on standard MapLibre</a>.
+            </p>
+        </fieldset>
+        <fieldset>
+            <legend>Debug</legend>
+            <label><input type="checkbox" id="boundaries"> Show tile boundaries</label>
+        </fieldset>
+        <p id="source"><a href="https://github.com/romankaravia/maplibre-lv95-raster">Source code and README on GitHub</a></p>
+    </div>
+</div>
+</div>
+<script type="module">
+    import * as maplibregl from '../../dist/maplibre-gl.mjs';
+    import {SwisstopoWmtsLayer} from './swisstopo-lv95-tiles/swisstopo_wmts_layer.mjs';
+
+    const panel = document.getElementById('panel');
+    const panelBody = document.getElementById('panel-body');
+    const panelOpen = document.getElementById('panel-open');
+    const panelClose = document.getElementById('panel-close');
+
+    /** Collapses the panel to its open button, or expands it again, and moves the focus to the button left showing. */
+    function setPanelExpanded(expanded) {
+        panelOpen.hidden = expanded;
+        panelBody.hidden = !expanded;
+        for (const button of [panelOpen, panelClose]) button.setAttribute('aria-expanded', String(expanded));
+        (expanded ? panelClose : panelOpen).focus();
+    }
+    panelOpen.addEventListener('click', () => setPanelExpanded(true));
+    panelClose.addEventListener('click', () => setPanelExpanded(false));
+
+    const boundaries = document.getElementById('boundaries');
+    const selected = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+
+    // The options live in the query string, next to the map's own `#zoom/lat/lng` hash, so a link keeps both.
+    // Only the options that differ from these defaults, which the panel starts with, appear in it.
+    const DEFAULTS = {basemap: 'vector', projection: 'lv95', boundaries: '0'};
+
+    function getOptions() {
+        return {basemap: selected('basemap'), projection: selected('projection'), boundaries: boundaries.checked ? '1' : '0'};
+    }
+
+    /** The query string of the given options that differ from their defaults. */
+    function toQuery(options) {
+        const query = new URLSearchParams();
+        for (const [name, value] of Object.entries(options)) {
+            if (value !== DEFAULTS[name]) query.set(name, value);
+        }
+        return query;
+    }
+
+    const params = new URLSearchParams(location.search);
+    for (const name of ['basemap', 'projection']) {
+        const input = document.querySelector(`input[name="${name}"][value="${params.get(name)}"]`);
+        if (input) input.checked = true;
+    }
+    if (params.has('boundaries')) boundaries.checked = params.get('boundaries') === '1';
+
+    /** The area the map can show, which it also starts out showing, unless the URL hash holds a view. */
+    const MAX_BOUNDS = [[4, 44.5], [12, 49]];
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://vectortiles.geo.admin.ch/styles/ch.swisstopo.basemap.vt/style.json',
+        bounds: MAX_BOUNDS,
+        maxBounds: MAX_BOUNDS,
+        hash: true
+    });
+    map.addControl(new maplibregl.NavigationControl());
+    // The panel is a map control, so it gets MapLibre's control look and position.
+    map.addControl({onAdd: () => panel, onRemove: () => panel.remove()}, 'top-left');
+
+    // The raster layer goes on top of the vector style and loads its tiles whether it is shown or not, and the vector
+    // layers stay visible below it, so both kinds of tiles keep loading and switching between them is instant.
+    const rasterLayer = new SwisstopoWmtsLayer('swisstopo-raster');
+
+    /**
+     * Shows the selected base map in the selected projection, with the tile boundaries of that base map: the LV95
+     * tiles the raster layer outlines, or the Web Mercator tiles MapLibre outlines.
+     */
+    function applyOptions() {
+        const raster = selected('basemap') === 'raster';
+        rasterLayer.setShown(raster);
+        rasterLayer.setShowBoundaries(boundaries.checked);
+        map.showTileBoundaries = boundaries.checked && !raster;
+        map.setProjection({type: selected('projection')});
+        document.getElementById('lv95-warning').hidden = selected('projection') !== 'lv95';
+
+        const url = new URL(location.href);
+        url.search = toQuery(getOptions());
+        history.replaceState(history.state, '', url);
+    }
+
+    map.on('style.load', () => {
+        map.addLayer(rasterLayer);
+        applyOptions();
+        for (const input of document.querySelectorAll('#panel input')) input.addEventListener('change', applyOptions);
+    });
+
+    document.getElementById('standard-link').addEventListener('click', (e) => {
+        const options = getOptions();
+        delete options.projection;
+        e.currentTarget.search = toQuery(options);
+        e.currentTarget.hash = location.hash;
+    });
+</script>
+</body>
+</html>

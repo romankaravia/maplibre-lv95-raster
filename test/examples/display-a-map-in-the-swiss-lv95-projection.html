@@ -9,53 +9,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
     <style>
-        body { margin: 0; padding: 0; }
-        html, body { height: 100%; }
-        body { display: flex; flex-direction: column; }
+        body { display: flex; flex-direction: column; height: 100dvh; margin: 0; }
         #banner {
-            flex: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            padding: 10px 16px;
+            padding: 8px 16px;
             background: #e3000f;
             color: #fff;
-            font: 500 15px/20px 'Helvetica Neue', Arial, Helvetica, sans-serif;
+            font: 500 16px/24px 'Helvetica Neue', Arial, Helvetica, sans-serif;
             text-align: center;
         }
-        #banner svg { flex: none; }
-        #content { position: relative; flex: 1; min-height: 0; }
-        #map { position: absolute; inset: 0; }
-        #panel {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            padding: 8px 10px;
-            background: #fff;
-            border-radius: 4px;
-            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-            font: 13px/20px 'Helvetica Neue', Arial, Helvetica, sans-serif;
-        }
+        #map { flex: 1; }
+        #panel [hidden] { display: none; }
+        #panel button svg { display: block; margin: auto; }
+        #panel-body { padding: 8px; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; }
+        #panel-close { width: 16px; height: 16px; }
+        #panel fieldset { border: 0; margin: 0; padding: 0; }
+        #panel legend { padding: 8px 0 0; font-weight: bold; }
+        #coordinates, #source { margin: 8px 0 0; }
         #coordinates { font-variant-numeric: tabular-nums; }
     </style>
 </head>
 <body>
-<div id="banner" role="alert">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>
-    Proof of concept — not ready for production use
+<div id="banner">
+    ⚠ Proof of concept — not ready for production use
 </div>
-<div id="content">
-<div id="map"></div>
-<div id="panel">
-    <label><input type="radio" name="projection" value="lv95" checked> LV95</label>
-    <label><input type="radio" name="projection" value="mercator"> Web Mercator</label>
-    <div><label><input type="checkbox" id="grid" checked> LV95 grid (20 km)</label></div>
-    <div id="coordinates">E –, N –</div>
+<div id="map">
+<div id="panel" class="maplibregl-ctrl maplibregl-ctrl-group">
+    <button id="panel-open" type="button" hidden aria-expanded="true" aria-controls="panel-body" aria-label="Show map options" title="Show map options">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <div id="panel-body">
+        <div class="panel-header">
+            <b id="projection-title">Display projection</b>
+            <button id="panel-close" type="button" aria-expanded="true" aria-controls="panel-body" aria-label="Hide map options" title="Hide map options">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <fieldset aria-labelledby="projection-title">
+            <label><input type="radio" name="projection" value="lv95" checked> LV95</label>
+            <label><input type="radio" name="projection" value="mercator"> Web Mercator</label>
+        </fieldset>
+        <fieldset>
+            <legend>Overlay</legend>
+            <label><input type="checkbox" id="grid" checked> LV95 grid (20 km)</label>
+        </fieldset>
+        <p id="coordinates">E –, N –</p>
+        <p id="source"><a href="https://github.com/romankaravia/maplibre-lv95-raster">Source code and README on GitHub</a></p>
+    </div>
 </div>
 </div>
 <script type="module">
     import * as maplibregl from '../../dist/maplibre-gl.mjs';
+
+    const panel = document.getElementById('panel');
+    const panelBody = document.getElementById('panel-body');
+    const panelOpen = document.getElementById('panel-open');
+    const panelClose = document.getElementById('panel-close');
+
+    /** Collapses the panel to its open button, or expands it again, and moves the focus to the button left showing. */
+    function setPanelExpanded(expanded) {
+        panelOpen.hidden = expanded;
+        panelBody.hidden = !expanded;
+        for (const button of [panelOpen, panelClose]) button.setAttribute('aria-expanded', String(expanded));
+        (expanded ? panelClose : panelOpen).focus();
+    }
+    panelOpen.addEventListener('click', () => setPanelExpanded(true));
+    panelClose.addEventListener('click', () => setPanelExpanded(false));
+
+    const grid = document.getElementById('grid');
+    const selected = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+
+    // The options live in the query string, next to the map's own `#zoom/lat/lng` hash, so a link keeps both.
+    // Only the options that differ from these defaults, which the panel starts with, appear in it.
+    const DEFAULTS = {projection: 'lv95', grid: '1'};
+
+    function getOptions() {
+        return {projection: selected('projection'), grid: grid.checked ? '1' : '0'};
+    }
+
+    /** The query string of the given options that differ from their defaults. */
+    function toQuery(options) {
+        const query = new URLSearchParams();
+        for (const [name, value] of Object.entries(options)) {
+            if (value !== DEFAULTS[name]) query.set(name, value);
+        }
+        return query;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const projectionInput = document.querySelector(`input[name="projection"][value="${params.get('projection')}"]`);
+    if (projectionInput) projectionInput.checked = true;
+    if (params.has('grid')) grid.checked = params.get('grid') === '1';
 
     // swisstopo's approximate formulas between WGS84 and LV95, good to about a meter in Switzerland.
     // They are only used to draw the grid and show the cursor position; the map projects with the rigorous formulas.
@@ -90,35 +134,42 @@
         return {type: 'FeatureCollection', features};
     }
 
+    /** The area the map can show, which it also starts out showing, unless the URL hash holds a view. */
+    const MAX_BOUNDS = [[4, 44.5], [12, 49]];
+
     const map = new maplibregl.Map({
         container: 'map',
         style: 'https://vectortiles.geo.admin.ch/styles/ch.swisstopo.basemap.vt/style.json',
-        center: [8.23, 46.82],
-        zoom: 7.3,
-        maxBounds: [[2, 44], [14.5, 49.5]],
+        bounds: MAX_BOUNDS,
+        maxBounds: MAX_BOUNDS,
         hash: true
     });
     map.addControl(new maplibregl.NavigationControl());
-    map.addControl(new maplibregl.ScaleControl());
+    // The panel is a map control, so it gets MapLibre's control look and position.
+    map.addControl({onAdd: () => panel, onRemove: () => panel.remove()}, 'top-left');
+
+    /** Shows the map in the selected projection, with or without the LV95 grid. */
+    function applyOptions() {
+        map.setProjection({type: selected('projection')});
+        map.setLayoutProperty('lv95-grid', 'visibility', grid.checked ? 'visible' : 'none');
+
+        const url = new URL(location.href);
+        url.search = toQuery(getOptions());
+        history.replaceState(history.state, '', url);
+    }
 
     map.on('style.load', () => {
-        map.setProjection({type: document.querySelector('input[name="projection"]:checked').value});
         map.addSource('lv95-grid', {type: 'geojson', data: lv95Grid()});
         map.addLayer({
             id: 'lv95-grid',
             type: 'line',
             source: 'lv95-grid',
-            layout: {visibility: document.getElementById('grid').checked ? 'visible' : 'none'},
             paint: {'line-color': '#d0021b', 'line-width': 1, 'line-opacity': 0.7}
         });
+        applyOptions();
+        for (const input of document.querySelectorAll('#panel input')) input.addEventListener('change', applyOptions);
     });
 
-    for (const input of document.querySelectorAll('input[name="projection"]')) {
-        input.addEventListener('change', (e) => map.setProjection({type: e.target.value}));
-    }
-    document.getElementById('grid').addEventListener('change', (e) => {
-        map.setLayoutProperty('lv95-grid', 'visibility', e.target.checked ? 'visible' : 'none');
-    });
     map.on('mousemove', (e) => {
         const [east, north] = lngLatToLV95(e.lngLat.lng, e.lngLat.lat);
         document.getElementById('coordinates').textContent = `E ${Math.round(east).toLocaleString('de-CH')}, N ${Math.round(north).toLocaleString('de-CH')}`;
